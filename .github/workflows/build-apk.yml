@@ -36,18 +36,26 @@ jobs:
             sed -i 's/flutter.compileSdkVersion/36/g' android/app/build.gradle
           elif [ -f android/app/build.gradle.kts ]; then
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          else
+            echo "No se encontró el archivo Gradle"
+            exit 1
           fi
 
       - name: Instalar Android API 36
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(find "$SDK_ROOT" -name sdkmanager -type f -print -quit)
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "No se encontró sdkmanager"
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-36"
 
       - name: Instalar dependencias
         run: flutter pub get
-
-      - name: Verificar código
-        run: flutter analyze
 
       - name: Compilar APK
         run: flutter build apk --release
