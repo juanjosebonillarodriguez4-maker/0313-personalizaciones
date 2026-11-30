@@ -15,11 +15,14 @@ jobs:
         with:
           channel: stable
       - run: flutter create . --platforms=android
+      
       - name: Set Android API 36
-        run: sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' android/app/build.gradle
-      - run: flutter pub get
-      - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 0313-personalizaciones-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+        run: |
+          if [ -f android/app/build.gradle ]; then
+            sed -i 's/flutter.compileSdkVersion/36/g' android/app/build.gradle
+          elif [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          else
+            echo "No se encontró el archivo Gradle"
+            exit 1
+          fi
