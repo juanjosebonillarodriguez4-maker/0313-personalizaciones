@@ -4,25 +4,57 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create . --platforms=android
-      
-      - name: Set Android API 36
+          cache: true
+
+      - name: Preparar Android
+        run: flutter create . --platforms=android
+
+      - name: Configurar Android SDK 36
         run: |
           if [ -f android/app/build.gradle ]; then
             sed -i 's/flutter.compileSdkVersion/36/g' android/app/build.gradle
           elif [ -f android/app/build.gradle.kts ]; then
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
-          else
-            echo "No se encontró el archivo Gradle"
-            exit 1
           fi
+
+      - name: Instalar Android API 36
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36"
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Verificar código
+        run: flutter analyze
+
+      - name: Compilar APK
+        run: flutter build apk --release
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 0313-Personalizaciones-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
